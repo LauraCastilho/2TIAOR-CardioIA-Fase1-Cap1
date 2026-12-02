@@ -13,3 +13,4 @@ node_modules/
 .expo/
 dist/
 modelos/*.weights.h5
+src/api/historico_analises.jsonl

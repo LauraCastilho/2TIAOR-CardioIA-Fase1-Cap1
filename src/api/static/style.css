@@ -51,6 +51,15 @@ figcaption { font-size: .85rem; color: var(--suave); margin-top: 6px; display: g
 .detalhes dt { color: var(--suave); } .detalhes dd { margin: 0; font-weight: 600; }
 .aviso { font-size: .82rem; color: var(--suave); border-top: 1px solid var(--borda); padding-top: 12px; margin-top: 18px; }
 .carregando { padding: 30px; text-align: center; color: var(--suave); }
+.alertas { background: #fff4e0; color: #8a5300; border-left: 6px solid #e67e22; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: .9rem; }
+.alertas strong { display: block; margin-bottom: 4px; }
+.alertas ul { margin: 0; padding-left: 18px; }
+#conteudo.nao-confiavel .faixa, #conteudo.nao-confiavel #barras { opacity: .55; }
+@media (prefers-color-scheme: dark) { .alertas { background: #3a2a12; color: #f5c27a; } }
+.etiqueta { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .78rem; font-weight: 600; }
+.etiqueta.cardiomegalia { background: var(--vermelho-claro); color: var(--vermelho); }
+.etiqueta.normal { background: var(--verde-claro); color: var(--verde); }
+.etiqueta.sem-leitura { background: #fff4e0; color: #8a5300; }
 .erro { background: var(--vermelho-claro); color: var(--vermelho); padding: 12px; border-radius: 8px; }
 .tabela-rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }

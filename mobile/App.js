@@ -18,6 +18,20 @@ const CORES = {
   azul: "#2471a3", fundo: "#f5f6f8", cartao: "#ffffff", texto: "#1f2933", suave: "#616e7c", borda: "#e4e7eb",
 };
 const NOMES_CLASSE = { normal: "Normal", cardiomegalia: "Cardiomegalia" };
+const TIMEOUT_MS = 30000;
+
+// fetch com tempo limite: se o servidor não responder, o app avisa em vez de ficar preso esperando
+async function buscar(url, opcoes = {}) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...opcoes, signal: ctrl.signal });
+  } catch (e) {
+    throw new Error(e.name === "AbortError" ? "O servidor demorou mais de 30 s para responder." : "Não foi possível falar com o servidor. Confira o endereço da API.");
+  } finally {
+    clearTimeout(t);
+  }
+}
 
 export default function App() {
   const [apiUrl, setApiUrl] = useState(URL_PADRAO);
@@ -29,17 +43,37 @@ export default function App() {
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState(null);
   const [erro, setErro] = useState(null);
+  const [historico, setHistorico] = useState([]);
+
+  async function carregarHistorico() {
+    try {
+      const h = await buscar(`${apiUrl.replace(/\/$/, "")}/api/historico?limite=5`).then((r) => r.json());
+      setHistorico(h.analises);
+    } catch {
+      setHistorico([]);
+    }
+  }
 
   async function conectar() {
     setStatus("verificando");
     setErro(null);
     try {
       const base = apiUrl.replace(/\/$/, "");
-      const m = await fetch(`${base}/api/modelos`).then((r) => r.json());
+      const m = await buscar(`${base}/api/modelos`).then((r) => r.json());
       setModelos(m.modelos);
       setModelo((atual) => atual || (m.modelos.find((x) => x.padrao) || m.modelos[0]).id);
-      setAmostras(await fetch(`${base}/api/amostras`).then((r) => r.json()));
+      const lista = await buscar(`${base}/api/amostras`).then((r) => r.json());
+      setAmostras(lista);
       setStatus("online");
+      carregarHistorico();
+      // Só na versão web: ?amostra=<arquivo> abre direto o resultado de um exemplo (demonstração)
+      const demo = Platform.OS === "web" && new URLSearchParams(globalThis.location?.search).get("amostra");
+      const a = demo && lista.find((x) => x.arquivo === demo);
+      if (a) {
+        const img = { uri: a.url, nome: a.arquivo, tipo: "image/png", amostra: a.arquivo };
+        setImagem(img);
+        analisar(img, (m.modelos.find((x) => x.padrao) || m.modelos[0]).id);
+      }
     } catch {
       setStatus("offline");
     }
@@ -76,13 +110,13 @@ export default function App() {
     }
     fd.append("modelo", mid);
     try {
-      const resp = await fetch(`${apiUrl.replace(/\/$/, "")}/api/classificar`, { method: "POST", body: fd });
+      const resp = await buscar(`${apiUrl.replace(/\/$/, "")}/api/classificar`, { method: "POST", body: fd });
       const r = await resp.json();
       if (!resp.ok) throw new Error(r.erro || "Falha na análise.");
       setResultado(r);
+      carregarHistorico();
     } catch (e) {
-      setErro(e.message.includes("Network") || e.message.includes("fetch")
-        ? "Não foi possível falar com o servidor. Confira o endereço da API." : e.message);
+      setErro(e.message);
     } finally {
       setCarregando(false);
     }
@@ -94,7 +128,8 @@ export default function App() {
         resultado={resultado} imagem={imagem} modelos={modelos}
         trocarModelo={(mid) => { setModelo(mid); analisar(imagem, mid); }}
         carregando={carregando}
-        voltar={() => setResultado(null)}
+        erro={erro}
+        voltar={() => { setResultado(null); setErro(null); }}
       />
     );
   }
@@ -149,6 +184,24 @@ export default function App() {
           <SeletorModelo modelos={modelos} atual={modelo} onChange={setModelo} />
         </View>
 
+        {historico.length > 0 && (
+          <View style={s.cartao}>
+            <Text style={s.titulo}>Últimas análises</Text>
+            {historico.map((h, i) => (
+              <View key={i} style={[s.linha, s.itemHist]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.texto} numberOfLines={1}>{h.origem}</Text>
+                  <Text style={s.legenda}>{h.data_hora.replace("T", " ")} · {h.modelo}</Text>
+                </View>
+                <Text style={[s.etiqueta, !h.leitura_confiavel ? s.etiquetaAlerta
+                  : h.classe === "cardiomegalia" ? s.etiquetaPos : s.etiquetaNeg]}>
+                  {!h.leitura_confiavel ? "não confiável" : `${NOMES_CLASSE[h.classe]} ${(h.prob_cardiomegalia * 100).toFixed(0)}%`}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+
         {erro && <Text style={s.erro}>{erro}</Text>}
         <Botao texto={carregando ? "Analisando…" : "Analisar radiografia"} onPress={() => analisar()}
           desabilitado={!imagem || !modelo || carregando || status !== "online"} />
@@ -159,14 +212,26 @@ export default function App() {
   );
 }
 
-function TelaResultado({ resultado: r, imagem, modelos, trocarModelo, carregando, voltar }) {
+function TelaResultado({ resultado: r, imagem, modelos, trocarModelo, carregando, erro, voltar }) {
   const [calor, setCalor] = useState(true);
   const positivo = r.classe === "cardiomegalia";
+  const alertas = r.alertas_qualidade || [];
+  // Enquanto outro modelo é consultado (ou se a consulta falhou), o resultado na tela fica esmaecido:
+  // ele não corresponde mais ao modelo selecionado.
+  const desatualizado = carregando || !!erro;
   return (
     <SafeAreaView style={s.tela}>
       <StatusBar style="light" />
       <Cabecalho />
       <ScrollView contentContainerStyle={s.conteudo}>
+        {alertas.length > 0 && (
+          <View style={s.alerta}>
+            <Text style={s.alertaTitulo}>⚠️ Leitura não confiável</Text>
+            {alertas.map((a, i) => <Text key={i} style={s.alertaTxt}>• {a}</Text>)}
+          </View>
+        )}
+        {erro && <Text style={s.erro}>{erro} O resultado abaixo é da análise anterior ({r.modelo.nome}).</Text>}
+        <View style={{ gap: 14, opacity: desatualizado || alertas.length ? 0.5 : 1 }}>
         <View style={[s.faixa, { backgroundColor: positivo ? CORES.vermelhoClaro : CORES.verdeClaro,
                                  borderLeftColor: positivo ? CORES.vermelho : CORES.verde }]}>
           <Text style={s.suave}>Categoria detectada</Text>
@@ -203,6 +268,7 @@ function TelaResultado({ resultado: r, imagem, modelos, trocarModelo, carregando
           <Info rotulo="Limiar de decisão" valor={String(r.limiar)} />
           <Info rotulo="Modelo" valor={r.modelo.nome} />
           <Info rotulo="Tempo de resposta" valor={`${r.tempo_ms} ms`} />
+        </View>
         </View>
 
         <View style={s.cartao}>
@@ -263,7 +329,7 @@ const s = StyleSheet.create({
   cabecalho: { backgroundColor: CORES.vermelho, paddingTop: Platform.OS === "android" ? 36 : 14, paddingBottom: 14, paddingHorizontal: 18 },
   marca: { color: "#fff", fontSize: 22, fontWeight: "700" },
   marcaSub: { color: "#fff", opacity: 0.9, fontSize: 13 },
-  conteudo: { padding: 16, paddingBottom: 40, gap: 14, maxWidth: 640, width: "100%", alignSelf: "center" },
+  conteudo: { padding: 16, paddingBottom: 40, gap: 14 },
   cartao: { backgroundColor: CORES.cartao, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: CORES.borda },
   titulo: { fontSize: 16, fontWeight: "700", color: CORES.texto, marginBottom: 10 },
   subtitulo: { fontSize: 13, color: CORES.suave, marginTop: 14, marginBottom: 8 },
@@ -298,5 +364,13 @@ const s = StyleSheet.create({
   limiar: { position: "absolute", top: 0, bottom: 0, width: 2, backgroundColor: CORES.texto },
   erro: { color: CORES.vermelho, backgroundColor: CORES.vermelhoClaro, padding: 10, borderRadius: 8 },
   aviso: { fontSize: 12, color: CORES.suave, lineHeight: 18 },
+  itemHist: { justifyContent: "space-between", paddingVertical: 6, borderTopWidth: 1, borderTopColor: CORES.borda },
+  etiqueta: { fontSize: 12, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: "hidden" },
+  etiquetaPos: { color: CORES.vermelho, backgroundColor: CORES.vermelhoClaro },
+  etiquetaNeg: { color: CORES.verde, backgroundColor: CORES.verdeClaro },
+  etiquetaAlerta: { color: "#8a5300", backgroundColor: "#fff4e0" },
+  alerta: { backgroundColor: "#fff4e0", borderLeftWidth: 6, borderLeftColor: "#e67e22", borderRadius: 10, padding: 12, gap: 4 },
+  alertaTitulo: { color: "#8a5300", fontWeight: "700" },
+  alertaTxt: { color: "#8a5300", fontSize: 13 },
   rodape: { fontSize: 11, color: CORES.suave, textAlign: "center", marginTop: 16 },
 });

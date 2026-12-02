@@ -45,5 +45,5 @@ O notebook confirma com `assert` que **nenhum paciente aparece em mais de um con
 ## 5. Decisões deixadas de fora (e por quê)
 
 - **Espelhamento horizontal** não entra como aumento de dados. O coração fica à esquerda, e espelhar a imagem criaria uma anatomia irreal (dextrocardia). Os aumentos usados no treino (rotação ±7°, zoom e translação pequenos, contraste) estão no notebook 02.
-- **Equalização de histograma (CLAHE)** não foi aplicada. As imagens do NIH já vêm com contraste ajustado, e a ResNet50 foi pré-treinada sem esse passo.
+- **Equalização de histograma (CLAHE)** não foi aplicada nesta versão, para manter o pipeline simples e próximo do pré-treino da ResNet50, que não usa esse passo. Medir o efeito do CLAHE fica como melhoria.
 - **Recorte dos marcadores de texto** ("PORTABLE", "AP") não foi feito nesta versão. O risco de o modelo usar esses marcadores como atalho é discutido no relatório de ética (Ir Além 1).

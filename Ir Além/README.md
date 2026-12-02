@@ -1,8 +1,10 @@
-# Ir Além – Fase 3
+# Ir Além – Fase 4
 
-As atividades opcionais "Ir Além" desta fase não foram desenvolvidas nesta entrega:
+As duas atividades opcionais desta fase foram desenvolvidas. O código fica junto da entrega principal, porque reaproveita os mesmos modelos e a mesma API:
 
-- **Ir Além 1:** comunicação automatizada com API REST em Python e envio de e-mail em caso de alerta.
-- **Ir Além 2:** IA em séries temporais de saúde, comparando regressão logística com uma rede neuromórfica (LIF ou FHN).
+| Atividade | Onde está | Entregáveis |
+|---|---|---|
+| **Ir Além 1 – Ética e governança em Visão Computacional** | [`notebooks/03_fairness_etica.ipynb`](../notebooks/03_fairness_etica.ipynb) | Relatório técnico: [`docs/relatorios/relatorio_ir_alem1_etica_fairness.md`](../docs/relatorios/relatorio_ir_alem1_etica_fairness.md) · notebook com os experimentos de fairness e mitigação |
+| **Ir Além 2 – Integração com aplicativo mobile** | [`mobile/`](../mobile) (React Native/Expo) + [`src/api/`](../src/api) (Flask) | App com tela de upload e de resultado, integrado ao backend Flask · instruções em [`mobile/README.md`](../mobile/README.md) · prints em `docs/prints/fase4/05_*.png` |
 
-O fluxo do Node-RED da entrega principal já isola os eventos de "novo alerta crítico" em uma saída própria. Esse é o ponto onde uma automação de e-mail poderia ser conectada em uma evolução do projeto.
+Os Ir Além da Fase 3 (API REST com e-mail de alerta e IA em séries temporais) não foram desenvolvidos naquela entrega.

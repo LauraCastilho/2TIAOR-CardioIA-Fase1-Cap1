@@ -5,6 +5,7 @@ let ultimoResultado = null;
 let previaUrl = null;
 
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function carregarModelos() {
   const r = await fetch("/api/modelos").then((r) => r.json());
@@ -37,7 +38,7 @@ async function carregarAmostras() {
   $("amostras").innerHTML = "";
   lista.forEach((a) => {
     const b = document.createElement("button");
-    b.innerHTML = `<img src="${a.url}" alt=""><span>real: ${a.rotulo}</span>`;
+    b.innerHTML = `<img src="${a.url}" alt=""><span>real: ${esc(a.rotulo)}</span>`;
     b.onclick = async () => {
       const blob = await fetch(a.url).then((r) => r.blob());
       definirArquivo(new File([blob], a.arquivo, { type: "image/png" }));
@@ -74,7 +75,9 @@ async function analisar() {
     if (!resp.ok) throw new Error(r.erro || "Falha na análise");
     ultimoResultado = r;
     mostrar(r);
+    carregarHistorico();
   } catch (e) {
+    ultimoResultado = null;   // não deixa um resultado antigo na tela como se fosse desta imagem
     $("erro").textContent = e.message;
     $("erro").hidden = false;
   } finally {
@@ -83,6 +86,12 @@ async function analisar() {
 }
 
 function mostrar(r) {
+  const alertas = r.alertas_qualidade || [];
+  $("alertas").hidden = alertas.length === 0;
+  $("alertas").innerHTML = alertas.length
+    ? `<strong>⚠️ Leitura não confiável: confira a imagem antes de considerar o resultado</strong><ul>${alertas.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`
+    : "";
+  $("conteudo").classList.toggle("nao-confiavel", alertas.length > 0);
   $("faixa").className = `faixa ${r.classe}`;
   $("classe").textContent = r.classe;
   $("descricao").textContent = r.descricao;
@@ -115,5 +124,29 @@ const zona = $("zona");
 ["dragleave", "drop"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.remove("ativa"); }));
 zona.addEventListener("drop", (e) => e.dataTransfer.files[0] && definirArquivo(e.dataTransfer.files[0]));
 
-carregarModelos();
-carregarAmostras();
+async function carregarHistorico() {
+  const h = await fetch("/api/historico?limite=10").then((r) => r.json()).catch(() => null);
+  const tab = $("tabela-historico");
+  if (!h || h.analises.length === 0) { tab.innerHTML = ""; $("historico-vazio").hidden = false; return; }
+  $("historico-vazio").hidden = true;
+  const etiqueta = (a) => a.leitura_confiavel
+    ? `<span class="etiqueta ${a.classe}">${a.classe}</span>`
+    : `<span class="etiqueta sem-leitura" title="${esc(a.alertas_qualidade.join(" "))}">${a.classe} · não confiável</span>`;
+  tab.innerHTML = `<tr><th>Data/hora</th><th>Imagem</th><th>Modelo</th><th>Resultado</th><th>P(cardiomegalia)</th><th>Confiança</th></tr>` +
+    h.analises.map((a) => `<tr><td>${a.data_hora.replace("T", " ")}</td><td>${esc(a.origem)}</td><td>${esc(a.modelo)}</td>
+      <td>${etiqueta(a)}</td><td>${pct(a.prob_cardiomegalia)}</td><td>${a.confianca}</td></tr>`).join("");
+}
+
+async function iniciar() {
+  await carregarModelos();
+  await carregarAmostras();
+  carregarHistorico();
+  // Demonstração: /?amostra=<arquivo> já abre com o resultado de um exemplo
+  const amostra = new URLSearchParams(location.search).get("amostra");
+  if (amostra) {
+    const blob = await fetch(`/amostras/${encodeURIComponent(amostra)}`).then((r) => r.blob());
+    definirArquivo(new File([blob], amostra, { type: "image/png" }));
+    analisar();
+  }
+}
+iniciar();

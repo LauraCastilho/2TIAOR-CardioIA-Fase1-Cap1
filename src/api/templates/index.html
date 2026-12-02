@@ -35,6 +35,7 @@
     <h2>2. Resultado</h2>
     <div id="carregando" class="carregando" hidden>Analisando…</div>
     <div id="conteudo" hidden>
+      <div id="alertas" class="alertas" hidden></div>
       <div id="faixa" class="faixa">
         <div id="classe" class="classe"></div>
         <div id="descricao" class="descricao"></div>
@@ -61,6 +62,12 @@
       <p class="aviso" id="aviso"></p>
     </div>
     <div id="erro" class="erro" hidden></div>
+  </section>
+
+  <section class="cartao">
+    <h2>Histórico de análises</h2>
+    <div class="tabela-rolagem"><table id="tabela-historico"></table></div>
+    <p class="nota" id="historico-vazio">Nenhuma análise registrada ainda.</p>
   </section>
 
   <section class="cartao">

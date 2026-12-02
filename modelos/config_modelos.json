@@ -1,0 +1,52 @@
+{
+  "classes": [
+    "normal",
+    "cardiomegalia"
+  ],
+  "tamanho_entrada": 224,
+  "entrada": "radiografia em escala de cinza, pixels 0-255",
+  "modelo_padrao": "resnet50_tl",
+  "modelos": {
+    "resnet50_tl": {
+      "arquivo": "resnet50_tl.keras",
+      "nome": "ResNet50 (TL)",
+      "camada_gradcam": "conv5_block3_out",
+      "limiar": 0.3673458695411682,
+      "metricas_teste": {
+        "limiar": 0.367,
+        "acuracia": 0.8141025641025641,
+        "precisao": 0.6908713692946058,
+        "recall_sensibilidade": 0.8004807692307693,
+        "especificidade": 0.8209134615384616,
+        "f1": 0.7416481069042317,
+        "auc_roc": 0.8975678393121302,
+        "auc_pr": 0.8201213764535388,
+        "VP": 333,
+        "FP": 149,
+        "VN": 683,
+        "FN": 83
+      }
+    },
+    "cnn_do_zero": {
+      "arquivo": "cnn_do_zero.keras",
+      "nome": "CNN do zero",
+      "camada_gradcam": "ultima_conv",
+      "limiar": 0.8021829128265381,
+      "metricas_teste": {
+        "limiar": 0.802,
+        "acuracia": 0.8221153846153846,
+        "precisao": 0.6830188679245283,
+        "recall_sensibilidade": 0.8701923076923077,
+        "especificidade": 0.7980769230769231,
+        "f1": 0.7653276955602537,
+        "auc_roc": 0.9183819110576923,
+        "auc_pr": 0.8462533286440537,
+        "VP": 362,
+        "FP": 168,
+        "VN": 664,
+        "FN": 54
+      }
+    }
+  },
+  "dataset": "NIH ChestX-ray14 — coorte cardiomegalia vs. sem achados (ver notebook 01)"
+}

@@ -1,0 +1,12 @@
+# Fase 4 - notebooks 01, 02 e 03
+tensorflow>=2.16,<2.21
+keras>=3.3
+numpy
+pandas
+matplotlib
+scikit-learn>=1.3
+fairlearn>=0.10
+pillow
+requests
+jupyter
+ipywidgets

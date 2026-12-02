@@ -10,7 +10,7 @@
 
 <br>
 
-# CardioIA — Fase 3: Monitoramento Contínuo (IoT na Saúde)
+# CardioIA — Fase 4: Coração em Imagens (Visão Computacional)
 
 ## Ecossistema de Cardiologia Inteligente (Graduação ON em Inteligência Artificial)
 
@@ -30,176 +30,280 @@
 
 ## 📜 Descrição
 
-Na Fase 1 do CardioIA montamos a base de dados do projeto: pacientes simulados, textos clínicos e imagens de ECG. Nesta **Fase 3** o foco muda para o paciente fora do hospital. A proposta é simular um **wearable cardíaco** que acompanha sinais vitais continuamente, processa as leituras no próprio dispositivo, envia os dados para a nuvem e mostra tudo em um dashboard com alertas automáticos.
+Depois de montar a base de dados (Fase 1) e o monitoramento contínuo com IoT (Fase 3), o CardioIA passa a analisar **imagens médicas**. Nesta **Fase 4** construímos um **Assistente Cardiológico Virtual** que recebe uma radiografia de tórax e indica se há sinais de **cardiomegalia** (aumento da área cardíaca), um achado associado a insuficiência cardíaca, hipertensão e doenças valvares.
 
-O protótipo foi construído com um **ESP32 no simulador Wokwi**. Ele usa um sensor **DHT22**, que mede temperatura e umidade, e um **botão de pressão** que representa os batimentos cardíacos: cada aperto é um batimento, e o BPM é calculado pelo intervalo entre os apertos. Uma chave deslizante simula a conexão Wi-Fi caindo e voltando, e dois LEDs mostram o estado de alerta e de conexão.
+Usamos o dataset público **NIH ChestX-ray14**, sugerido no enunciado: 112.120 radiografias de 30.805 pacientes. Dele extraímos uma coorte de **8.328 imagens**, sendo 2.776 com cardiomegalia e 5.552 sem achados. O trabalho cobre o ciclo completo de Visão Computacional:
 
-O trabalho está dividido nas duas partes pedidas no enunciado:
-
-1. **Parte 1 – Edge Computing.** O ESP32 coleta e avalia as leituras localmente. Sem conexão, guarda tudo em um buffer de até 6 horas, espelhado no SPIFFS, e sincroniza quando a conexão volta.
-2. **Parte 2 – Fog/Cloud Computing.** As leituras são publicadas via **MQTT** no broker da **HiveMQ** e consumidas por um fluxo no **Node-RED**. Esse fluxo reavalia os limites clínicos e monta um dashboard com gráfico de BPM, gauges de temperatura e umidade, um LED virtual de alerta e o status do dispositivo.
-
-O ciclo completo fica assim: **captura → processamento → transmissão → visualização → alerta**.
+1. **Parte 1 – Pré-processamento:** conversão de formato, redimensionamento, normalização e divisão treino/validação/teste **por paciente**.
+2. **Parte 2 – Classificação com CNN:** uma **CNN treinada do zero** comparada a **transfer learning com ResNet50**, avaliadas com acurácia, precisão, recall, F1-score, matriz de confusão e AUC, mais **Grad-CAM** para mostrar onde o modelo olhou.
+3. **Protótipo:** os resultados aparecem em um **notebook interativo**, em uma **interface web Flask** e em um **app React Native**.
+4. **Ir Além 1 e 2:** análise de **vieses e fairness** por sexo, idade e incidência do exame, e integração **mobile** com o backend.
 
 ```mermaid
 flowchart LR
-    subgraph Edge["Edge · ESP32 (Wokwi)"]
-        S1[DHT22<br/>temperatura e umidade] --> P[Avaliação local<br/>de limites]
-        S2[Botão<br/>batimentos] --> P
-        P --> B[(Buffer 6 h<br/>RAM + SPIFFS)]
-        P --> L[LEDs de alerta<br/>e conexão]
-    end
-    subgraph Cloud["Cloud"]
-        M[Broker MQTT<br/>HiveMQ]
-    end
-    subgraph Fog["Fog · Node-RED"]
-        F[Reavaliação de limites<br/>+ watchdog] --> D[Dashboard<br/>gráfico · gauges · alerta]
-    end
-    P -- "online: .../sinais" --> M
-    B -- "ao reconectar: .../historico" --> M
-    M --> F
+    A[NIH ChestX-ray14<br/>112 mil radiografias] --> B[Notebook 01<br/>coorte · 8 bits · 224×224<br/>split por paciente · z-score]
+    B --> C[Notebook 02<br/>CNN do zero × ResNet50 TL<br/>métricas · Grad-CAM]
+    C --> D[(modelos/<br/>.keras + limiares)]
+    C --> E[Notebook 03<br/>fairness · mitigação]
+    D --> F[API Flask<br/>src/api]
+    F --> G[Interface web]
+    F --> H[App React Native<br/>mobile/]
 ```
 
 
 ## 📁 Estrutura de pastas
 
-- <b>src/esp32/parte1_edge</b>: Firmware da Parte 1 (`sketch.ino`), circuito do Wokwi (`diagram.json`) e bibliotecas (`libraries.txt`).
-- <b>src/esp32/parte2_mqtt</b>: Firmware da Parte 2, com Wi-Fi, NTP e MQTT, no mesmo circuito.
-- <b>src/node-red</b>: Fluxo do Node-RED exportado (`flows_cardioia.json`), pronto para importar.
-- <b>docs/relatorios</b>: Relatório da Parte 1 (fluxo e resiliência) e relatório da Parte 2 (MQTT e dashboard).
-- <b>docs/prints</b>: Prints do Wokwi, do fluxo e do dashboard.
-- <b>Ir Além</b>: Atividades opcionais, não desenvolvidas nesta fase.
-- <b>data</b>, <b>docs/textos</b>, <b>docs/amostras_ecg</b> e os scripts Python em <b>src</b>: material da Fase 1, mantido no repositório (ver seção "Fases anteriores").
+- <b>notebooks</b>: os três notebooks da fase, já executados e com as saídas salvas.
+    - `01_preprocessamento.ipynb`: Parte 1, pipeline de preparação das imagens.
+    - `02_cnn_classificacao.ipynb`: Parte 2, CNN do zero, ResNet50, métricas, Grad-CAM e protótipo interativo.
+    - `03_fairness_etica.ipynb`: Ir Além 1, limitações do dataset, métricas de fairness e mitigação.
+- <b>modelos</b>: modelos treinados (`resnet50_tl.keras` e `cnn_do_zero.keras`), limiares e métricas (`config_modelos.json`), históricos de treino e previsões usadas na análise de fairness.
+- <b>src/api</b>: backend Flask (API REST e interface web) do Assistente Cardiológico Virtual.
+- <b>mobile</b>: app React Native (Expo) do Ir Além 2.
+- <b>docs/relatorios</b>: relatórios da Parte 1, da Parte 2 e do Ir Além 1 em Markdown, e as versões em PDF (2 páginas cada) em `docs/relatorios/pdf`. Os relatórios `relatorio_parte*` sem "fase4" no nome são da Fase 3.
+- <b>docs/prints/fase4</b>: prints das métricas, do Grad-CAM, da interface web e do app.
+- <b>docs/amostras_raiox</b>: 8 radiografias do conjunto de teste usadas como exemplo na interface web e no app.
+- <b>data</b>, <b>src/esp32</b>, <b>src/node-red</b> e os demais arquivos de `docs/`: material das fases anteriores (ver "Fases anteriores").
+
+O dataset processado (`data/raiox_processado`, 190 MB) não vai para o repositório. Ele é recriado pelo notebook 01 em cerca de 30 minutos.
 
 
 ---
 
-## 🔌 Parte 1 — Armazenamento e processamento local (Edge Computing)
+## 🩻 Parte 1 — Pré-processamento e organização das imagens
 
-**Projeto no Wokwi:** <https://wokwi.com/projects/479245897650476033>
-**Código comentado:** [`src/esp32/parte1_edge/sketch.ino`](src/esp32/parte1_edge/sketch.ino)
-**Relatório:** [`docs/relatorios/relatorio_parte1_edge.md`](docs/relatorios/relatorio_parte1_edge.md)
+**Notebook:** [`notebooks/01_preprocessamento.ipynb`](notebooks/01_preprocessamento.ipynb)
+**Relatório:** [`docs/relatorios/relatorio_fase4_parte1_preprocessamento.md`](docs/relatorios/relatorio_fase4_parte1_preprocessamento.md) · [PDF](docs/relatorios/pdf/relatorio_fase4_parte1_preprocessamento.pdf)
 
-| Componente | Pino | Função |
-|---|---|---|
-| DHT22 | GPIO 15 | Temperatura (pele) e umidade (sudorese). |
-| Botão de pressão | GPIO 4 | Batimentos cardíacos (1 aperto = 1 batimento). |
-| Chave deslizante | GPIO 18 | Conectividade Wi-Fi simulada. |
-| LED vermelho | GPIO 26 | Alerta crítico na última leitura. |
-| LED verde | GPIO 27 | Online (aceso) ou sincronizando (piscando). |
-
-**Como funciona a resiliência.** A cada 5 s o ESP32 lê os sensores e avalia os limites clínicos na própria placa. Com a chave em "conectado", a leitura sai na hora pelo `Serial.println`, que representa a nuvem. Com a chave em "desconectado", a leitura vai para um buffer circular em RAM e para o arquivo `/buffer.csv` no SPIFFS. Quando a conexão volta, o buffer é enviado em lotes, do mais antigo para o mais novo, e o arquivo é apagado.
-
-**Estratégia de armazenamento limitado.** O buffer guarda **4.320 amostras, o equivalente a 6 horas offline**, pensando em uma noite de sono longe do roteador. Cada amostra ocupa 14 bytes, cerca de 60 KB no total. Se o buffer encher, sai primeiro a **leitura normal mais antiga**, e os alertas críticos são preservados. Como o SPIFFS é volátil no Wokwi, o Monitor Serial registra cada armazenamento e cada sincronização como evidência.
-
-
-## ☁️ Parte 2 — Transmissão para nuvem e visualização (Fog/Cloud Computing)
-
-**Projeto no Wokwi:** <https://wokwi.com/projects/479246355425275905>
-**Código do ESP32:** [`src/esp32/parte2_mqtt/sketch.ino`](src/esp32/parte2_mqtt/sketch.ino)
-**Fluxo do Node-RED:** [`src/node-red/flows_cardioia.json`](src/node-red/flows_cardioia.json)
-**Relatório:** [`docs/relatorios/relatorio_parte2_mqtt_dashboard.md`](docs/relatorios/relatorio_parte2_mqtt_dashboard.md)
-
-O ESP32 publica no broker público `broker.hivemq.com:1883`, com suporte opcional ao HiveMQ Cloud com TLS. Os tópicos são:
-
-| Tópico | Conteúdo |
+| Etapa | O que fizemos |
 |---|---|
-| `fiap/2tiaor/cardioia/paciente/0001/sinais` | Leitura atual (JSON), a cada 5 s. |
-| `fiap/2tiaor/cardioia/paciente/0001/historico` | Leituras do buffer enviadas depois de uma queda. |
-| `fiap/2tiaor/cardioia/paciente/0001/status` | `online` / `offline`, retido, com `offline` vindo do Last Will. |
+| Coorte | Todas as 2.776 imagens com cardiomegalia + amostra de 5.552 "sem achados" (1:2) |
+| Divisão | 70/15/15 com `StratifiedGroupKFold`: **nenhum paciente aparece em dois conjuntos** e cada conjunto tem 33,3% de cardiomegalia |
+| Conversão de formato | PNG em escala de cinza, 8 bits, 1 canal (32 imagens vinham em RGBA) |
+| Redimensionamento | 1024×1024 → 224×224 com filtro Lanczos |
+| Normalização | Média e desvio calculados **só no treino** (sem vazamento) e salvos em `normalizacao.json` |
+| Organização | `treino/`, `validacao/` e `teste/`, cada uma com `cardiomegalia/` e `normal/`, + `indice.csv` com idade, sexo e incidência |
 
-O dashboard do Node-RED tem:
+| Conjunto | Cardiomegalia | Normal | Total | Pacientes |
+|---|---|---|---|---|
+| Treino | 1.943 | 3.887 | 5.830 | 3.965 |
+| Validação | 417 | 833 | 1.250 | 868 |
+| Teste | 416 | 832 | 1.248 | 842 |
 
-- **Gráfico** da frequência cardíaca, com os últimos 10 minutos.
-- **Gauge** de temperatura, com faixas coloridas nos limites clínicos, e gauge de umidade.
-- **LED virtual de alerta**: verde, laranja, vermelho piscando ou cinza quando o dispositivo para de enviar.
-- **Status do dispositivo** e contador de leituras recuperadas do buffer.
-
-### Limites de alerta definidos pelo grupo
-
-| Condição | Limite | Nível |
-|---|---|---|
-| Taquicardia | BPM > 120 | Crítico |
-| Bradicardia | BPM < 50 | Crítico |
-| Febre | Temperatura ≥ 38,0 °C | Crítico |
-| Hipotermia | Temperatura < 35,0 °C | Crítico |
-| Sem pulso / falha no sensor | BPM = 0 ou DHT22 sem leitura | Atenção |
-| Dispositivo sem enviar | 20 s sem mensagens | Sem dados |
-
-Os limites são avaliados no ESP32, para os alertas locais funcionarem sem internet, e novamente no Node-RED, onde podem ser ajustados por paciente sem regravar o firmware.
-
-
-## 📸 Evidências
-
-| Parte 1 – online | Parte 1 – offline | Parte 1 – sincronização |
-|---|---|---|
-| ![Parte 1 online](docs/prints/wokwi_parte1_online.png) | ![Parte 1 offline](docs/prints/wokwi_parte1_offline.png) | ![Parte 1 sincronização](docs/prints/wokwi_parte1_sync.png) |
-
-| Parte 2 – MQTT no Wokwi | Fluxo no Node-RED |
+| Antes e depois | Distribuições da coorte |
 |---|---|
-| ![Parte 2 MQTT](docs/prints/wokwi_parte2_mqtt.png) | ![Fluxo Node-RED](docs/prints/nodered_fluxo.png) |
+| ![Antes e depois](docs/prints/fase4/01_antes_depois.png) | ![Distribuições](docs/prints/fase4/01_distribuicoes.png) |
 
-| Dashboard normal | Dashboard em alerta | Dashboard sem dados |
+
+## 🧠 Parte 2 — Classificação com CNN
+
+**Notebook:** [`notebooks/02_cnn_classificacao.ipynb`](notebooks/02_cnn_classificacao.ipynb)
+**Relatório:** [`docs/relatorios/relatorio_fase4_parte2_cnn.md`](docs/relatorios/relatorio_fase4_parte2_cnn.md) · [PDF](docs/relatorios/pdf/relatorio_fase4_parte2_cnn.pdf)
+
+- **CNN do zero:** quatro blocos convolucionais (mais um *stem* e uma convolução final) com BatchNorm e cerca de 1,1 milhão de parâmetros.
+- **Transfer learning:** ResNet50 do ImageNet, treinada em duas etapas. Primeiro só a cabeça nova, com a base congelada; depois o *fine-tuning* do bloco `conv5`.
+- **Treino:** os dois modelos usam pesos de classe e aumento de dados sem espelhamento horizontal, porque espelhar colocaria o coração do lado direito.
+- **Limiar de decisão:** escolhido na validação.
+
+| Métrica (teste, 1.248 imagens) | CNN do zero | ResNet50 (TL) |
 |---|---|---|
-| ![Dashboard normal](docs/prints/dashboard_normal.png) | ![Dashboard em alerta](docs/prints/dashboard_alerta.png) | ![Dashboard offline](docs/prints/dashboard_offline.png) |
+| Acurácia | **0,822** | 0,814 |
+| Precisão | 0,683 | **0,691** |
+| Recall (sensibilidade) | **0,870** | 0,800 |
+| Especificidade | 0,798 | **0,821** |
+| F1-score | **0,765** | 0,742 |
+| AUC-ROC | **0,918** | 0,898 |
 
-| Dashboard após a sincronização do buffer |
-|---|
-| ![Dashboard sincronizado](docs/prints/dashboard_sincronizado.png) |
+**Leitura dos resultados:**
+- A CNN do zero ficou um pouco à frente nas métricas.
+- Nos exemplos de **Grad-CAM**, a ResNet50 foca a silhueta cardíaca, e a CNN do zero às vezes reage a bordas da imagem. Com poucos exemplos, isso é uma hipótese de atalho, não uma conclusão.
+- Deixamos a ResNet50 como modelo padrão do protótipo por esse foco mais plausível. É uma escolha qualitativa, e a CNN do zero fica disponível para comparação.
+- O *fine-tuning* da ResNet ainda melhorava na última época. Não testamos mais épocas, então não sabemos se a diferença se manteria.
+
+| Matrizes de confusão | Curvas ROC e precisão × recall |
+|---|---|
+| ![Matrizes de confusão](docs/prints/fase4/02_matrizes_confusao.png) | ![Curvas ROC e PR](docs/prints/fase4/02_curvas_roc_pr.png) |
+
+| Comparativo de métricas | Curvas de treino |
+|---|---|
+| ![Comparativo](docs/prints/fase4/02_comparativo_metricas.png) | ![Curvas de treino](docs/prints/fase4/02_curvas_treino.png) |
+
+![Grad-CAM](docs/prints/fase4/02_gradcam.png)
+
+
+## 💻 Protótipo — Assistente Cardiológico Virtual
+
+O protótipo funciona de três formas:
+
+1. **Notebook interativo**, na seção 9 do notebook 02.
+2. **Interface web Flask**, com envio da radiografia, escolha do modelo, barras de probabilidade com o limiar, Grad-CAM liga/desliga e tabela de métricas.
+3. **App React Native** (Ir Além 2).
+
+A web e o app sempre mostram o aviso de que o resultado é apoio à decisão e não substitui o médico.
+
+| Interface web — cardiomegalia | Interface web — normal |
+|---|---|
+| ![Web cardiomegalia](docs/prints/fase4/04_web_cardiomegalia.png) | ![Web normal](docs/prints/fase4/04_web_normal.png) |
+
+### API REST (`src/api/app.py`)
+
+| Rota | Descrição |
+|---|---|
+| `GET /` | Interface web |
+| `GET /api/saude` | Status e modelos carregados |
+| `GET /api/modelos` | Modelos, limiares e métricas de teste |
+| `GET /api/amostras` | Radiografias de exemplo |
+| `GET /api/historico?limite=20` | Últimas análises (data/hora, imagem, modelo, resultado, probabilidade, alertas), mais recentes primeiro |
+| `POST /api/classificar` | `multipart/form-data` com `imagem` (PNG/JPG) ou `amostra`, e `modelo` opcional (`resnet50_tl` ou `cnn_do_zero`) |
+
+Exemplo de resposta de `POST /api/classificar`:
+
+```json
+{
+  "classe": "cardiomegalia",
+  "descricao": "Sinais de aumento da área cardíaca (cardiomegalia)",
+  "probabilidades": { "normal": 0.1352, "cardiomegalia": 0.8648 },
+  "limiar": 0.367,
+  "confianca": "alta",
+  "modelo": { "id": "resnet50_tl", "nome": "ResNet50 (TL)" },
+  "gradcam_png_base64": "iVBORw0KGgo...",
+  "leitura_confiavel": true,
+  "alertas_qualidade": [],
+  "tempo_ms": 747,
+  "aviso": "Resultado gerado por um protótipo acadêmico de IA..."
+}
+```
+
+
+### Ajustes a partir do feedback da Fase 3
+
+O feedback da fase anterior pedia três cuidados: não bloquear o processamento, representar explicitamente as falhas e lacunas em vez de exibir valores antigos, e deixar o histórico consultável. Aplicamos os mesmos princípios ao protótipo:
+
+| Feedback da Fase 3 | Como tratamos na Fase 4 |
+|---|---|
+| Separar a aquisição das operações demoradas | Os modelos são carregados e "aquecidos" ao iniciar a API, então a primeira análise não fica presa no carregamento. O app usa tempo limite de 30 s em todas as chamadas e avisa o usuário em vez de ficar travado |
+| Medidores devem indicar "sem leitura" nas falhas | A API verifica a imagem (cores, contraste, resolução e proporção) e devolve `leitura_confiavel` e `alertas_qualidade`. A web e o app mostram o alerta e esmaecem o resultado. Em 2.000 radiografias da coorte não houve nenhum falso alerta; logotipos, ECGs e prints foram sinalizados |
+| Não transmitir continuidade que não existiu | Se uma análise falha, a web apaga o resultado anterior em vez de mantê-lo na tela. No app, ao trocar de modelo, o resultado antigo fica esmaecido e marcado como "da análise anterior" até chegar a resposta nova |
+| Histórico consultável, não só contado | Toda análise fica registrada (`GET /api/historico`, gravado em `historico_analises.jsonl`) e aparece em uma tabela na web e na lista "Últimas análises" do app, com resultado, probabilidade e alertas |
+
+
+## ⚖️ Ir Além 1 — Ética e governança em Visão Computacional
+
+**Notebook:** [`notebooks/03_fairness_etica.ipynb`](notebooks/03_fairness_etica.ipynb)
+**Relatório:** [`docs/relatorios/relatorio_ir_alem1_etica_fairness.md`](docs/relatorios/relatorio_ir_alem1_etica_fairness.md) · [PDF](docs/relatorios/pdf/relatorio_ir_alem1_etica_fairness.pdf)
+
+**Limitações do dataset identificadas:**
+- desbalanceamento de classes;
+- **confusão por incidência**: exames AP, feitos à beira do leito, ampliam o coração e são mais comuns entre os positivos;
+- marcadores "PORTABLE"/"AP" gravados nas imagens;
+- prevalência diferente entre os sexos;
+- poucas crianças;
+- um único hospital norte-americano;
+- rótulos extraídos por NLP;
+- ausência de raça/etnia, o que impede auditar esse eixo.
+
+**Métricas de fairness (fairlearn, IC 95% por bootstrap de pacientes):**
+- **Não há diferença estatisticamente consistente de sensibilidade** entre os grupos (TPR: 0,014 entre os sexos, 0,081 entre as incidências), mas os intervalos são largos (AP − PA: −0,009 a +0,155), o que não comprova igualdade.
+- O modelo gera **mais falsos alarmes em exames AP** (FPR 0,31 × 0,11) **e em mulheres** (0,22 × 0,15). As duas diferenças são estatisticamente consistentes.
+
+**Mitigação:**
+- Limiares por incidência (`ThresholdOptimizer`, ajustados na validação) reduziram a diferença de TPR entre AP e PA de 0,081 para 0,023 e subiram o recall de 0,80 para 0,85, com F1 praticamente igual. Por sexo, o resultado foi misto: a diferença de FPR caiu (0,074 → 0,056), mas a de TPR subiu (0,014 → 0,028).
+- O viés de FPR, que vem dos dados, só diminuiu um pouco. O relatório propõe práticas de dados, treino, avaliação e governança, incluindo LGPD e a RDC ANVISA 657/2022.
+
+| Métricas por grupo | Mitigação por limiar |
+|---|---|
+| ![Métricas por grupo](docs/prints/fase4/03_metricas_por_grupo.png) | ![Mitigação](docs/prints/fase4/03_mitigacao.png) |
+
+
+## 📱 Ir Além 2 — Integração com aplicativo mobile
+
+**Código:** [`mobile/`](mobile) · **Instruções:** [`mobile/README.md`](mobile/README.md)
+
+App em **React Native (Expo)** com duas telas:
+- **Envio:** escolha da radiografia (galeria, câmera ou exemplos), do modelo e do endereço da API.
+- **Resultado:** **categoria detectada** em destaque, probabilidade de cada categoria com o limiar, Grad-CAM liga/desliga, confiança e tempo, troca de modelo para comparar e aviso de uso responsável.
+
+O app consome a mesma API Flask da interface web.
+
+Prints da versão web do app (`npx expo start --web`), em largura de celular:
+
+| Tela de envio | Tela de resultado |
+|---|---|
+| ![App envio](docs/prints/fase4/05_mobile_envio.png) | ![App resultado](docs/prints/fase4/05_mobile_resultado.png) |
 
 
 ## 🔧 Como executar o código
 
-### Wokwi (Partes 1 e 2)
+### Notebooks (Google Colab ou local)
 
-1. Acesse <https://wokwi.com> e crie um novo projeto **ESP32**.
-2. Substitua o conteúdo de `sketch.ino` e `diagram.json` pelos arquivos da pasta da parte desejada.
-3. No **Library Manager** do Wokwi, adicione as bibliotecas listadas em `libraries.txt`: `DHT sensor library for ESPx` e, na Parte 2, `PubSubClient`.
-4. Inicie a simulação e abra o Monitor Serial.
-5. Aperte o botão vermelho no ritmo dos batimentos. Clicar no DHT22 permite mudar a temperatura e a umidade. A chave deslizante liga e desliga a conexão.
+| Notebook | Colab | Tempo aproximado |
+|---|---|---|
+| 01 – Pré-processamento | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/main/notebooks/01_preprocessamento.ipynb) | ~30 min (baixa 45 GB e mantém 190 MB) |
+| 02 – CNN | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/main/notebooks/02_cnn_classificacao.ipynb) | ~2 h em CPU (12 núcleos) |
+| 03 – Fairness | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/main/notebooks/03_fairness_etica.ipynb) | ~1 min |
 
-### Node-RED (Parte 2)
-
-Pré-requisitos: Node.js 18 ou superior.
+- Os notebooks entregues foram executados localmente, em CPU.
+- **No Colab:** os notebooks montam o Google Drive e trocam arquivos pela pasta `MyDrive/CardioIA-Fase4`. Rode-os em ordem e, no notebook 02, use **Ambiente de execução → Alterar tipo → GPU**.
+- **Localmente** (Python 3.10–3.12):
 
 ```bash
-npm install -g --unsafe-perm node-red
-node-red
+python -m venv .venv
+.venv\Scripts\activate            # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r notebooks/requirements.txt
+jupyter notebook notebooks/
 ```
 
-1. Abra <http://localhost:1880>, vá em **Menu → Gerenciar paleta → Instalar** e instale `node-red-dashboard`.
-2. Vá em **Menu → Importar**, selecione o arquivo `src/node-red/flows_cardioia.json` e clique em **Deploy**.
-3. Abra o dashboard em <http://localhost:1880/ui>.
-4. Com a simulação da Parte 2 rodando no Wokwi, os dados aparecem em poucos segundos.
+Para um teste rápido do notebook 01, defina `CARDIOIA_N_ZIPS=1` (só o primeiro zip, ~440 imagens). Para o notebook 02, `CARDIOIA_RAPIDO=1` roda 1 época por etapa.
 
-### Usando o HiveMQ Cloud em vez do broker público
+### Interface web e API Flask
 
-No `sketch.ino` da Parte 2, troque `USAR_HIVEMQ_CLOUD` para `1` e preencha host, usuário e senha do cluster. No Node-RED, edite o nó de broker para a porta 8883, com TLS habilitado e as mesmas credenciais.
+Os modelos treinados já estão em `modelos/`, então não é preciso treinar de novo.
+
+```bash
+pip install -r src/api/requirements.txt
+python src/api/app.py
+```
+
+Abra <http://localhost:5000>. Para ver um resultado direto: <http://localhost:5000/?amostra=00020922_002.png>.
+
+### App mobile
+
+Com a API rodando:
+
+```bash
+cd mobile
+npm install
+npx expo start          # leia o QR code com o Expo Go (mesma rede Wi-Fi)
+```
+
+No app, informe `http://IP-DO-COMPUTADOR:5000` em **Servidor**. Sem celular, use `npx expo start --web`. Detalhes em [`mobile/README.md`](mobile/README.md).
 
 
 ## 🗂 Fases anteriores
 
-O material da **Fase 1 – Batimentos de Dados** continua no repositório: dataset numérico em `data/`, textos para NLP em `docs/textos/`, amostras de ECG em `docs/amostras_ecg/` e os scripts geradores em `src/`. O README completo daquela entrega pode ser consultado no histórico do repositório: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/f5064d3/README.md>.
+- **Fase 1 – Batimentos de Dados:** dataset numérico em `data/`, textos para NLP em `docs/textos/`, amostras de ECG em `docs/amostras_ecg/` e scripts geradores em `src/`. README da entrega: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/f5064d3/README.md>.
+- **Fase 3 – Monitoramento Contínuo (IoT):** firmware do ESP32 em `src/esp32/`, fluxo do Node-RED em `src/node-red/`, relatórios `docs/relatorios/relatorio_parte1_edge.md` e `relatorio_parte2_mqtt_dashboard.md`, e prints em `docs/prints/`. README da entrega: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/0886f56/README.md>.
 
 
 ## 📎 Links e Observações
 
 - <b>Repositório GitHub</b>: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1>
-- <b>Wokwi – Parte 1</b>: <https://wokwi.com/projects/479245897650476033>
-- <b>Wokwi – Parte 2</b>: <https://wokwi.com/projects/479246355425275905>
-- <b>Explicação de decisões técnicas</b>: ver os dois relatórios em `docs/relatorios`.
-- <b>Observações Gerais</b>: atividade não está vinculada a nenhuma competição externa. O broker público foi usado apenas com dados simulados. Os cuidados para uso com dados reais estão na seção de segurança do relatório da Parte 2.
+- <b>Dataset</b>: NIH ChestX-ray14 — [Kaggle](https://www.kaggle.com/datasets/nih-chest-xrays/data) · espelho usado no download: [Hugging Face](https://huggingface.co/datasets/alkzar90/NIH-Chest-X-ray-dataset). Wang et al., *ChestX-ray8*, CVPR 2017.
+- <b>Explicação de decisões técnicas</b>: ver os três relatórios da Fase 4 em `docs/relatorios`.
+- <b>Observações gerais</b>: atividade acadêmica, sem vínculo com competição externa. O protótipo **não é um dispositivo médico** e não deve ser usado para diagnóstico. As imagens são de um dataset público e anonimizado, e nenhum dado de paciente real do grupo foi usado.
 
 
 ## 🗃 Histórico de lançamentos
 
-* 0.4.0 - 23/11/2026
+* 0.4.0 - 02/12/2026
     * Entrega da Fase 4 – Coração em Imagens (Visão Computacional).
     * Parte 1: pipeline de pré-processamento do NIH ChestX-ray14 para detecção de cardiomegalia, com 8.328 radiografias convertidas para 8 bits / 1 canal, redimensionadas para 224×224, divididas em treino, validação e teste (70/15/15) por paciente e normalizadas com estatísticas do treino.
     * Parte 2: CNN treinada do zero e transfer learning com ResNet50 (base congelada + fine-tuning do bloco conv5), avaliadas com acurácia, precisão, recall, F1-score, especificidade, AUC-ROC e matriz de confusão, com Grad-CAM para interpretabilidade.
+    * Resultados no teste: CNN do zero com AUC 0,918 e F1 0,765; ResNet50 com AUC 0,898 e F1 0,742, adotada como modelo padrão por focar a silhueta cardíaca no Grad-CAM.
     * Protótipo: Assistente Cardiológico Virtual em notebook interativo e em interface web com API Flask.
     * Ir Além 1: análise de vieses por sexo, faixa etária e incidência (PA/AP) com métricas de fairness, intervalos de confiança por bootstrap e mitigação por limiares por grupo.
     * Ir Além 2: app React Native (Expo) com upload de imagem e exibição da categoria detectada, integrado ao backend Flask.
+    * Ajustes do feedback da Fase 3 aplicados ao protótipo: verificação de qualidade da imagem com aviso de leitura não confiável, histórico de análises consultável e tempo limite nas chamadas do app.
 * 0.3.0 - 29/10/2026
     * Entrega da Fase 3 – Monitoramento Contínuo (IoT na Saúde).
     * Parte 1: wearable simulado no Wokwi com ESP32, DHT22 e botão de batimentos, avaliação de limites clínicos na borda e resiliência offline com buffer de 4.320 leituras (6 h) espelhado no SPIFFS.

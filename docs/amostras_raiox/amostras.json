@@ -1,0 +1,58 @@
+[
+  {
+    "arquivo": "00003817_000.png",
+    "rotulo": "cardiomegalia",
+    "sexo": "F",
+    "idade": 70,
+    "incidencia": "PA"
+  },
+  {
+    "arquivo": "00020922_002.png",
+    "rotulo": "cardiomegalia",
+    "sexo": "M",
+    "idade": 49,
+    "incidencia": "AP"
+  },
+  {
+    "arquivo": "00013249_041.png",
+    "rotulo": "cardiomegalia",
+    "sexo": "M",
+    "idade": 14,
+    "incidencia": "AP"
+  },
+  {
+    "arquivo": "00005599_003.png",
+    "rotulo": "normal",
+    "sexo": "F",
+    "idade": 48,
+    "incidencia": "AP"
+  },
+  {
+    "arquivo": "00006992_000.png",
+    "rotulo": "normal",
+    "sexo": "F",
+    "idade": 73,
+    "incidencia": "PA"
+  },
+  {
+    "arquivo": "00006451_003.png",
+    "rotulo": "normal",
+    "sexo": "F",
+    "idade": 49,
+    "incidencia": "PA"
+  },
+  {
+    "arquivo": "00001738_000.png",
+    "rotulo": "normal",
+    "sexo": "M",
+    "idade": 56,
+    "incidencia": "AP"
+  },
+  {
+    "arquivo": "00005064_007.png",
+    "rotulo": "cardiomegalia",
+    "sexo": "M",
+    "idade": 46,
+    "incidencia": "PA"
+  }
+]

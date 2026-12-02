@@ -36,6 +36,24 @@ class ImagemInvalida(ValueError):
     pass
 
 
+def avaliar_qualidade(img):
+    """Checagens simples de entrada. O modelo sempre devolve uma probabilidade, mesmo para uma foto
+    que não é radiografia; por isso sinalizamos explicitamente quando a leitura não é confiável,
+    em vez de exibir o número como se fosse válido."""
+    alertas = []
+    w, h = img.size
+    if min(w, h) < 224:
+        alertas.append(f"Resolução baixa ({w}×{h}). O modelo foi treinado com imagens de 1024×1024 reduzidas para 224×224.")
+    if max(w, h) / min(w, h) > 1.5:
+        alertas.append("Proporção muito diferente de uma radiografia de tórax frontal (imagem esticada ou recortada).")
+    rgb = np.asarray(img.convert("RGB").resize((128, 128)), dtype=np.float32) / 255.0
+    if (rgb.max(axis=-1) - rgb.min(axis=-1)).mean() > 0.08:
+        alertas.append("A imagem é colorida. Radiografias são em tons de cinza: confira se o arquivo é um raio-X de tórax.")
+    if rgb.mean(axis=-1).std() < 0.06:
+        alertas.append("Contraste muito baixo (imagem quase uniforme). Não é possível avaliar a silhueta cardíaca.")
+    return alertas
+
+
 class Classificador:
     def __init__(self, model_dir=MODEL_DIR):
         self.model_dir = Path(model_dir)
@@ -76,14 +94,19 @@ class Classificador:
             self.classificar(Image.new("L", (self.tamanho, self.tamanho), 128), mid)
 
     # ---------- pré-processamento ----------
+    @staticmethod
+    def abrir(imagem):
+        if isinstance(imagem, Image.Image):
+            return imagem
+        try:
+            img = Image.open(io.BytesIO(imagem))
+            img.load()
+            return img
+        except (UnidentifiedImageError, OSError) as e:
+            raise ImagemInvalida("Arquivo não é uma imagem válida (use PNG ou JPG).") from e
+
     def preprocessar(self, imagem):
-        if not isinstance(imagem, Image.Image):
-            try:
-                imagem = Image.open(io.BytesIO(imagem))
-                imagem.load()
-            except (UnidentifiedImageError, OSError) as e:
-                raise ImagemInvalida("Arquivo não é uma imagem válida (use PNG ou JPG).") from e
-        img = imagem.convert("L").resize((self.tamanho, self.tamanho), Image.Resampling.LANCZOS)
+        img = self.abrir(imagem).convert("L").resize((self.tamanho, self.tamanho), Image.Resampling.LANCZOS)
         return np.asarray(img, dtype=np.float32)[..., None]
 
     # ---------- inferência + Grad-CAM ----------
@@ -92,7 +115,9 @@ class Classificador:
         if mid not in self.modelos_disponiveis():
             raise KeyError(f"Modelo '{mid}' indisponível. Opções: {self.modelos_disponiveis()}")
         t0 = time.perf_counter()
-        x = self.preprocessar(imagem)
+        original = self.abrir(imagem)
+        alertas = avaliar_qualidade(original)
+        x = self.preprocessar(original)
         with self._lock:
             _, grad_model = self._carregar(mid)
             entrada = tf.convert_to_tensor(x[None])
@@ -117,6 +142,8 @@ class Classificador:
             "confianca": confianca,
             "modelo": {"id": mid, "nome": self.config["modelos"][mid]["nome"]},
             "gradcam_png_base64": self._sobrepor(x[..., 0], cam),
+            "leitura_confiavel": not alertas,
+            "alertas_qualidade": alertas,
             "tempo_ms": round((time.perf_counter() - t0) * 1000),
             "aviso": AVISO,
         }
