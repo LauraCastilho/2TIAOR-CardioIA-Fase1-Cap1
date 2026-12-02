@@ -60,7 +60,7 @@ flowchart LR
 - <b>modelos</b>: modelos treinados (`resnet50_tl.keras` e `cnn_do_zero.keras`), limiares e métricas (`config_modelos.json`), históricos de treino e previsões usadas na análise de fairness.
 - <b>src/api</b>: backend Flask (API REST e interface web) do Assistente Cardiológico Virtual.
 - <b>mobile</b>: app React Native (Expo) do Ir Além 2.
-- <b>docs/relatorios</b>: relatórios da Parte 1, da Parte 2 e do Ir Além 1 em Markdown, e as versões em PDF (2 páginas cada) em `docs/relatorios/pdf`. Os relatórios `relatorio_parte*` sem "fase4" no nome são da Fase 3.
+- <b>docs/relatorios</b>: relatório da Fase 4 (`relatorio_fase4.md`), que cobre pré-processamento, CNN, protótipo e Ir Além, e sua versão em PDF (2 páginas) em `docs/relatorios/pdf`. Os relatórios `relatorio_parte*` sem "fase4" no nome são da Fase 3.
 - <b>docs/prints/fase4</b>: prints das métricas, do Grad-CAM, da interface web e do app.
 - <b>docs/amostras_raiox</b>: 8 radiografias do conjunto de teste usadas como exemplo na interface web e no app.
 - <b>data</b>, <b>src/esp32</b>, <b>src/node-red</b> e os demais arquivos de `docs/`: material das fases anteriores (ver "Fases anteriores").
@@ -73,7 +73,7 @@ O dataset processado (`data/raiox_processado`, 190 MB) não vai para o repositó
 ## 🩻 Parte 1 — Pré-processamento e organização das imagens
 
 **Notebook:** [`notebooks/01_preprocessamento.ipynb`](notebooks/01_preprocessamento.ipynb)
-**Relatório:** [`docs/relatorios/relatorio_fase4_parte1_preprocessamento.md`](docs/relatorios/relatorio_fase4_parte1_preprocessamento.md) · [PDF](docs/relatorios/pdf/relatorio_fase4_parte1_preprocessamento.pdf)
+**Relatório da Fase 4 (único, 2 páginas):** [`docs/relatorios/relatorio_fase4.md`](docs/relatorios/relatorio_fase4.md) · [PDF](docs/relatorios/pdf/relatorio_fase4.pdf)
 
 | Etapa | O que fizemos |
 |---|---|
@@ -98,7 +98,7 @@ O dataset processado (`data/raiox_processado`, 190 MB) não vai para o repositó
 ## 🧠 Parte 2 — Classificação com CNN
 
 **Notebook:** [`notebooks/02_cnn_classificacao.ipynb`](notebooks/02_cnn_classificacao.ipynb)
-**Relatório:** [`docs/relatorios/relatorio_fase4_parte2_cnn.md`](docs/relatorios/relatorio_fase4_parte2_cnn.md) · [PDF](docs/relatorios/pdf/relatorio_fase4_parte2_cnn.pdf)
+**Relatório da Fase 4 (único, 2 páginas):** [`docs/relatorios/relatorio_fase4.md`](docs/relatorios/relatorio_fase4.md) · [PDF](docs/relatorios/pdf/relatorio_fase4.pdf)
 
 - **CNN do zero:** quatro blocos convolucionais (mais um *stem* e uma convolução final) com BatchNorm e cerca de 1,1 milhão de parâmetros.
 - **Transfer learning:** ResNet50 do ImageNet, treinada em duas etapas. Primeiro só a cabeça nova, com a base congelada; depois o *fine-tuning* do bloco `conv5`.
@@ -190,7 +190,7 @@ O feedback da fase anterior pedia três cuidados: não bloquear o processamento,
 ## ⚖️ Ir Além 1 — Ética e governança em Visão Computacional
 
 **Notebook:** [`notebooks/03_fairness_etica.ipynb`](notebooks/03_fairness_etica.ipynb)
-**Relatório:** [`docs/relatorios/relatorio_ir_alem1_etica_fairness.md`](docs/relatorios/relatorio_ir_alem1_etica_fairness.md) · [PDF](docs/relatorios/pdf/relatorio_ir_alem1_etica_fairness.pdf)
+**Relatório da Fase 4 (único, 2 páginas):** [`docs/relatorios/relatorio_fase4.md`](docs/relatorios/relatorio_fase4.md) · [PDF](docs/relatorios/pdf/relatorio_fase4.pdf)
 
 **Limitações do dataset identificadas:**
 - desbalanceamento de classes;
@@ -238,9 +238,9 @@ Prints da versão web do app (`npx expo start --web`), em largura de celular:
 
 | Notebook | Colab | Tempo aproximado |
 |---|---|---|
-| 01 – Pré-processamento | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/main/notebooks/01_preprocessamento.ipynb) | ~30 min (baixa 45 GB e mantém 190 MB) |
-| 02 – CNN | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/main/notebooks/02_cnn_classificacao.ipynb) | ~2 h em CPU (12 núcleos) |
-| 03 – Fairness | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/main/notebooks/03_fairness_etica.ipynb) | ~1 min |
+| 01 – Pré-processamento | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase4-Cap1/blob/main/notebooks/01_preprocessamento.ipynb) | ~30 min (baixa 45 GB e mantém 190 MB) |
+| 02 – CNN | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase4-Cap1/blob/main/notebooks/02_cnn_classificacao.ipynb) | ~2 h em CPU (12 núcleos) |
+| 03 – Fairness | [Abrir no Colab](https://colab.research.google.com/github/LauraCastilho/2TIAOR-CardioIA-Fase4-Cap1/blob/main/notebooks/03_fairness_etica.ipynb) | ~1 min |
 
 - Os notebooks entregues foram executados localmente, em CPU.
 - **No Colab:** os notebooks montam o Google Drive e trocam arquivos pela pasta `MyDrive/CardioIA-Fase4`. Rode-os em ordem e, no notebook 02, use **Ambiente de execução → Alterar tipo → GPU**.
@@ -281,15 +281,15 @@ No app, informe `http://IP-DO-COMPUTADOR:5000` em **Servidor**. Sem celular, use
 
 ## 🗂 Fases anteriores
 
-- **Fase 1 – Batimentos de Dados:** dataset numérico em `data/`, textos para NLP em `docs/textos/`, amostras de ECG em `docs/amostras_ecg/` e scripts geradores em `src/`. README da entrega: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/f5064d3/README.md>.
-- **Fase 3 – Monitoramento Contínuo (IoT):** firmware do ESP32 em `src/esp32/`, fluxo do Node-RED em `src/node-red/`, relatórios `docs/relatorios/relatorio_parte1_edge.md` e `relatorio_parte2_mqtt_dashboard.md`, e prints em `docs/prints/`. README da entrega: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1/blob/0886f56/README.md>.
+- **Fase 1 – Batimentos de Dados:** dataset numérico em `data/`, textos para NLP em `docs/textos/`, amostras de ECG em `docs/amostras_ecg/` e scripts geradores em `src/`. README da entrega: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase4-Cap1/blob/f5064d3/README.md>.
+- **Fase 3 – Monitoramento Contínuo (IoT):** firmware do ESP32 em `src/esp32/`, fluxo do Node-RED em `src/node-red/`, relatórios `docs/relatorios/relatorio_parte1_edge.md` e `relatorio_parte2_mqtt_dashboard.md`, e prints em `docs/prints/`. README da entrega: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase4-Cap1/blob/0886f56/README.md>.
 
 
 ## 📎 Links e Observações
 
-- <b>Repositório GitHub</b>: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase3-Cap1>
+- <b>Repositório GitHub</b>: <https://github.com/LauraCastilho/2TIAOR-CardioIA-Fase4-Cap1>
 - <b>Dataset</b>: NIH ChestX-ray14 — [Kaggle](https://www.kaggle.com/datasets/nih-chest-xrays/data) · espelho usado no download: [Hugging Face](https://huggingface.co/datasets/alkzar90/NIH-Chest-X-ray-dataset). Wang et al., *ChestX-ray8*, CVPR 2017.
-- <b>Explicação de decisões técnicas</b>: ver os três relatórios da Fase 4 em `docs/relatorios`.
+- <b>Explicação de decisões técnicas</b>: ver o relatório da Fase 4 em `docs/relatorios/relatorio_fase4.md`.
 - <b>Observações gerais</b>: atividade acadêmica, sem vínculo com competição externa. O protótipo **não é um dispositivo médico** e não deve ser usado para diagnóstico. As imagens são de um dataset público e anonimizado, e nenhum dado de paciente real do grupo foi usado.
 
 
@@ -304,6 +304,7 @@ No app, informe `http://IP-DO-COMPUTADOR:5000` em **Servidor**. Sem celular, use
     * Ir Além 1: análise de vieses por sexo, faixa etária e incidência (PA/AP) com métricas de fairness, intervalos de confiança por bootstrap e mitigação por limiares por grupo.
     * Ir Além 2: app React Native (Expo) com upload de imagem e exibição da categoria detectada, integrado ao backend Flask.
     * Ajustes do feedback da Fase 3 aplicados ao protótipo: verificação de qualidade da imagem com aviso de leitura não confiável, histórico de análises consultável e tempo limite nas chamadas do app.
+    * Documentação: relatório único da Fase 4 (PDF de 2 páginas) e repositório renomeado de Fase3-Cap1 para Fase4-Cap1.
 * 0.3.0 - 29/10/2026
     * Entrega da Fase 3 – Monitoramento Contínuo (IoT na Saúde).
     * Parte 1: wearable simulado no Wokwi com ESP32, DHT22 e botão de batimentos, avaliação de limites clínicos na borda e resiliência offline com buffer de 4.320 leituras (6 h) espelhado no SPIFFS.
